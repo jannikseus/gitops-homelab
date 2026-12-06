@@ -1,0 +1,41 @@
+image:
+  repository: projectsend/projectsend
+  tag: "2"
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+host: share.jannikseus.tech
+
+service:
+  port: 80
+
+persistence:
+  enabled: true
+  storageClass: ""
+  size: 20Gi
+
+mysql:
+  image:
+    repository: mysql
+    tag: "8.4"
+  persistence:
+    enabled: true
+    storageClass: ""
+    size: 8Gi
+
+redis:
+  image:
+    repository: redis
+    tag: "7-alpine"
+
+existingSecret: projectsend-db
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
