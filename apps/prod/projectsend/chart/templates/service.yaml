@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: projectsend
+spec:
+  selector:
+    app: projectsend
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+
