@@ -29,4 +29,7 @@ notifications:
 
 redis:
   enabled: true
-
+  replicas: 1
+  serviceAccount:
+    create: true
+    name: argocd-redis
