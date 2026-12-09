@@ -204,26 +204,34 @@ The initial Argo CD installation may require one manual bootstrap. After the `ro
 application is installed, subsequent Argo CD upgrades are reconciled declaratively.
 
 The Redis and repository-server workloads use explicit replica counts and
-service accounts. The repo-server and Redis workloads also receive the `argocd`
-instance label so that their Kubernetes Services create valid endpoints:
+service accounts. Chart-wide `additionalLabels` and component `podLabels` must
+not be used: they can add immutable labels to Deployment and StatefulSet
+selectors during upgrades.
 
 ```yaml
-global:
-  additionalLabels:
-    app.kubernetes.io/instance: argocd
-
 repoServer:
   replicas: 1
-  podLabels:
-    app.kubernetes.io/instance: argocd
+  serviceAccount:
+    create: true
+    name: argocd-repo-server
 
 redis:
   enabled: true
   replicas: 1
+  serviceAccount:
+    create: true
+    name: argocd-redis
+
+redisSecretInit:
+  enabled: true
+  serviceAccount:
+    create: true
+    name: argocd-redis
 ```
 
-Do not create or remove Redis and repo-server resources by hand for routine
-rollouts. They are owned by the `argocd` Helm application and reconciled from Git.
+The `argocd` Application uses `ServerSideApply=true`. This avoids oversized
+client-side patch annotations on Argo CD CRDs and is the preferred sync mode
+for a self-managed control plane.
 
 #### Repo-server troubleshooting
 

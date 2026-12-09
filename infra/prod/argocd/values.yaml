@@ -2,8 +2,6 @@ global:
   image:
     repository: quay.io/argoproj/argocd
     tag: v3.6.4
-  additionalLabels:
-    app.kubernetes.io/instance: argocd
 
 configs:
   cm:
@@ -22,10 +20,6 @@ server:
 
 repoServer:
   replicas: 1
-  podLabels:
-    app.kubernetes.io/instance: argocd
-  deploymentLabels:
-    app.kubernetes.io/instance: argocd
   serviceAccount:
     create: true
     name: argocd-repo-server
@@ -39,18 +33,12 @@ notifications:
 redis:
   enabled: true
   replicas: 1
-  podLabels:
-    app.kubernetes.io/instance: argocd
-  deploymentLabels:
-    app.kubernetes.io/instance: argocd
   serviceAccount:
     create: true
     name: argocd-redis
 
 redisSecretInit:
   enabled: true
-  podLabels:
-    app.kubernetes.io/instance: argocd
   serviceAccount:
     create: true
     name: argocd-redis
