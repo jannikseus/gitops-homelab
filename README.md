@@ -20,6 +20,7 @@ apps/
       ...
 
 argocd/
+  argocd.yaml
   projects/
     platform-project.yaml
   apps.yaml
@@ -33,6 +34,8 @@ bootstrap/
 
 infra/
   <env>/
+    argocd/
+      values.yaml
     argo-rollouts/
       ...
     cert-manager/
@@ -187,6 +190,73 @@ Infrastructure like cert-manager and Argo Rollouts are managed as separate Argo 
 
 This avoids ownership conflicts and keeps infra separate from workloads.
 
+### Argo CD
+
+Argo CD is installed and managed through the self-managed `argocd` Helm `Application`:
+
+- `argocd/argocd.yaml`
+- `infra/prod/argocd/values.yaml`
+- chart: `argo-cd`
+- chart version: `9.4.0`
+- Argo CD image: `v3.6.4`
+
+The initial Argo CD installation may require one manual bootstrap. After the `root`
+application is installed, subsequent Argo CD upgrades are reconciled declaratively.
+
+The Redis and repository-server workloads use explicit replica counts and
+service accounts. The repo-server and Redis workloads also receive the `argocd`
+instance label so that their Kubernetes Services create valid endpoints:
+
+```yaml
+global:
+  additionalLabels:
+    app.kubernetes.io/instance: argocd
+
+repoServer:
+  replicas: 1
+  podLabels:
+    app.kubernetes.io/instance: argocd
+
+redis:
+  enabled: true
+  replicas: 1
+```
+
+Do not create or remove Redis and repo-server resources by hand for routine
+rollouts. They are owned by the `argocd` Helm application and reconciled from Git.
+
+#### Repo-server troubleshooting
+
+```bash
+kubectl get pods -n argocd -l app.kubernetes.io/name=argocd-repo-server
+kubectl get endpoints argocd-repo-server -n argocd
+kubectl get endpointslices -n argocd -l kubernetes.io/service-name=argocd-repo-server
+kubectl logs -n argocd deployment/argocd-repo-server --tail=100
+```
+
+A ready repo-server pod must be selected by `argocd-repo-server` and produce an
+EndpointSlice containing port `8081`. The deprecated `kubectl get endpoints`
+output is only a compatibility view; use EndpointSlice for diagnostics.
+
+#### Redis troubleshooting
+
+```bash
+kubectl get pods -n argocd -l app.kubernetes.io/name=argocd-redis
+kubectl logs -n argocd deployment/argocd-redis -c secret-init --tail=100
+```
+
+The Redis init container must run as `argocd-redis`, not `default`. After a chart
+upgrade, refresh the `argocd` Application instead of manually scaling old
+ReplicaSets:
+
+```bash
+kubectl annotate application argocd -n argocd argocd.argoproj.io/refresh=hard --overwrite
+kubectl rollout status statefulset/argocd-application-controller -n argocd --timeout=5m
+kubectl rollout status deployment/argocd-repo-server -n argocd --timeout=5m
+kubectl rollout status deployment/argocd-redis -n argocd --timeout=5m
+```
+
+
 ---
 
 ## Certificates and TLS
@@ -315,3 +385,31 @@ kubectl get applicationsets -n argocd
 - backup strategy
 - multi-environment setup
 - advanced rollout strategies
+
+#### Argo CD rollout validation
+
+After changing the Argo CD chart or values, validate locally before refreshing the cluster:
+
+```bash
+helm template argocd argo/argo-cd --version 9.4.0 \
+  --namespace argocd \
+  --values infra/prod/argocd/values.yaml > /tmp/argocd-rendered.yaml
+```
+
+Check the rendered repo-server and Redis workloads for the expected replicas and service accounts:
+
+```bash
+kubectl get deployment argocd-repo-server argocd-redis -n argocd
+kubectl get pods -n argocd -l app.kubernetes.io/name=argocd-repo-server
+kubectl get pods -n argocd -l app.kubernetes.io/name=argocd-redis
+kubectl get endpointslice -n argocd -l kubernetes.io/service-name=argocd-repo-server
+```
+
+Do not patch or scale these resources for a routine rollout. Patches are reset by Helm
+and by Argo CD self-healing. A Redis pod must use `argocd-redis`, and the repo-server
+pod must produce an EndpointSlice for `8081`.
+
+If a chart upgrade creates stale ReplicaSets, refresh the `argocd` Application and
+confirm that only the Helm-rendered ReplicaSet generation remains desired. Manually
+editing the cluster should only be used to restore a broken control plane, followed
+by the GitOps values correction immediately afterward.
