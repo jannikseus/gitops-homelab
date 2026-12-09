@@ -1,0 +1,32 @@
+global:
+  image:
+    repository: quay.io/argoproj/argocd
+    tag: v3.6.4
+
+configs:
+  cm:
+    create: true
+  params:
+    create: true
+  secret:
+    createSecret: false
+
+crds:
+  install: true
+  keep: true
+
+server:
+  replicas: 1
+
+repoServer:
+  replicas: 1
+
+applicationSet:
+  replicas: 1
+
+notifications:
+  enabled: true
+
+redis:
+  enabled: true
+
