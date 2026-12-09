@@ -11,7 +11,7 @@ spec:
   sources:
     - repoURL: https://argoproj.github.io/argo-helm
       chart: argo-cd
-      targetRevision: "9.*"
+      targetRevision: "9.4.0"
       helm:
         releaseName: argocd
         valueFiles:
@@ -26,4 +26,3 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - PruneLast=true
-
