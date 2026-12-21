@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: lotterie
+spec:
+  selector:
+    app: lotterie
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
