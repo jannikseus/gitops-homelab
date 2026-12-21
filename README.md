@@ -310,6 +310,16 @@ Guidelines:
 3. Argo CD syncs automatically
 4. Verify via UI or `kubectl`
 
+### LOTTErie
+
+The manifests in `apps/prod/lotterie` are prepared but are not yet selected by the `apps` ApplicationSet. Before enabling them:
+
+1. Publish `ghcr.io/jannikseus/lotterie:v0.1.0` and make the package public, or configure an image pull secret.
+2. Ensure `lotterie.jannikseus.tech` resolves to the cluster and the default StorageClass can provision a persistent volume.
+3. Add `apps/prod/lotterie` to the directory generator in `argocd/apps.yaml`, commit and push.
+
+LOTTErie uses one replica and the `Recreate` strategy to avoid concurrent SQLite writers. Its PVC has Argo CD prune and deletion protection; take regular SQLite-consistent backups separately and verify restores. A known game ID grants read and write access to that game.
+
 ---
 
 ## Useful commands
