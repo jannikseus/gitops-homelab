@@ -1,0 +1,20 @@
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: lotterie-updater
+  namespace: argocd
+spec:
+  applicationRefs:
+    - namePattern: lotterie-prod
+      useAnnotations: false
+      commonUpdateSettings:
+        updateStrategy: digest
+        allowTags: regexp:^latest$
+      images:
+        - alias: lotterie
+          imageName: ghcr.io/jannikseus/lotterie
+  writeBackConfig:
+    method: git
+    gitConfig:
+      branch: main
+      writeBackTarget: kustomization
