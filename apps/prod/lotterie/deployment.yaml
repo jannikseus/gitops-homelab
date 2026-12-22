@@ -20,7 +20,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: lotterie
-          image: ghcr.io/jannikseus/lotterie:v0.1.0
+          image: ghcr.io/jannikseus/lotterie:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
