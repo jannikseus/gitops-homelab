@@ -8,8 +8,8 @@ spec:
     - namePattern: lotterie-prod
       useAnnotations: false
       commonUpdateSettings:
-        updateStrategy: digest
-        allowTags: regexp:^latest$
+        updateStrategy: semver
+        allowTags: regexp:^v[0-9]+\.[0-9]+\.[0-9]+$
       images:
         - alias: lotterie
           imageName: ghcr.io/jannikseus/lotterie
